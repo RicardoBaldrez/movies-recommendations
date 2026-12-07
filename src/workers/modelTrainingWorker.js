@@ -58,6 +58,30 @@ function makeContext(movies, users) {
   };
 }
 
+// Etapa 3.2, passo 2: transforma UM filme em um vetor (lista de números), seguindo a régua (context)
+//
+// O que cada casa do vetor guarda (19 casas com a amostra atual):
+// | Casa(s)  | Campo           | Valor                                                  |
+// |----------|-----------------|--------------------------------------------------------|
+// | 0        | ano             | 0 a 1 (0 = filme mais antigo, 1 = mais novo)           |
+// | 1        | nota média      | 0 a 1 (0 = menor nota da amostra, 1 = maior)           |
+// | 2 a 18   | gêneros         | 1 se o filme tem o gênero, 0 se não tem                |
+// |          |                 | a ordem dos gêneros é a do context.genresIndex         |
+function encodeMovie(movie, context) {
+  // Normalizar: (valor - mínimo) / (máximo - mínimo) -> fica entre 0 e 1
+  const year = (movie.year - context.minYear) / (context.maxYear - context.minYear);
+  const vote = (movie.voteAverage - context.minVote) / (context.maxVote - context.minVote);
+
+  // Começa com todos os gêneros "apagados" (0) e acende (1) os que o filme tem
+  const genres = new Array(context.numGenres).fill(0);
+  movie.genres.forEach((genre) => {
+    genres[context.genresIndex[genre]] = 1;
+  });
+
+  // Junta tudo na ordem da tabela acima: [ano, nota, ...gêneros]
+  return [year, vote, ...genres];
+}
+
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
@@ -70,6 +94,8 @@ const handlers = {
     // Os usuários ainda não são necessários para a régua; entram no treino, por isso o [] por enquanto
     const context = makeContext(movies, []);
     console.log("[WORKER] régua pronta:", context);
+
+     console.log("[WORKER] primeiro filme virou:", encodeMovie(movies[0], context));
 
     // Passo 9: DEVOLVE a régua para a página
     // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
