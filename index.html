@@ -28,6 +28,13 @@
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
         };
+
+        // Passo 3: ENVIAR um pedido ao worker
+        // postMessage entrega um objeto ao worker; ele chega lá dentro do e.data
+        // O navegador manda uma CÓPIA do objeto (o worker não mexe no original da página)
+        // "action" é o nome do pedido: é por ele que o worker vai saber o que fazer
+        worker.postMessage({ action: "context" });
+        console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>
 

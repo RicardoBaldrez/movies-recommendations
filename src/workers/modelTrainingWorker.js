@@ -43,3 +43,29 @@ function makeContext(movies, users) {
     dimensions: 2 + genres.length,
   };
 }
+
+// Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
+// A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
+// Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
+const handlers = {
+  context: (data) => {
+    console.log("[WORKER] executando a action context");
+  },
+};
+
+// Passo 4: o worker OUVE os pedidos da página
+// "self" é o próprio worker (aqui dentro não existe window nem document: ele não enxerga a página)
+// O navegador chama esta função sozinho toda vez que a página faz worker.postMessage(...)
+// "e" é o envelope; o objeto que a página mandou ({ action: "context" }) chega em e.data
+self.onmessage = (e) => {
+  // Passo 5: separar O QUE FAZER (action) dos DADOS para fazer (o resto)
+  // Desestruturação: tira o campo action de dentro do e.data e guarda numa variável
+  // ...data ("rest") junta todo o resto do objeto: hoje vem vazio {}, depois virá { movies }
+  const { action, ...data } = e.data;
+  console.log("[WORKER] action:", action, "| dados:", data);
+
+  // Passo 6: procura a action no cardápio e, se existir, chama a função passando os dados
+  // handlers[action] com colchetes = busca pela chave guardada na variável (aqui, handlers["context"])
+  // O if protege contra uma action que não existe: sem ele, chamar undefined(data) daria erro
+  if (handlers[action]) handlers[action](data);
+};
