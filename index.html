@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recomendação de Filmes</title>
+</head>
+
+<body>
+    <h1>Recomendação de Filmes</h1>
+    <!-- PROVISÓRIO (etapa 3): esta página só testa o worker. Na etapa 6 ela vira a interface de verdade -->
+    <p>Abra o console (Cmd + Option + J) para ver a conversa entre a página e o worker.</p>
+
+    <script type="module">
+        // Passo 1: criar (instanciar) o worker
+        // new Worker(...) diz ao navegador: "pegue este arquivo e rode ele numa thread separada"
+        // O caminho aponta para o arquivo do worker, a partir do index.html
+        // { type: "module" } faz o worker ser tratado como módulo, o que permite usar import
+        //   dentro dele (vamos precisar disso para importar o TensorFlow.js mais à frente)
+        // A variável "worker" é o nosso "telefone" com ele: é por ela que vamos mandar e ouvir mensagens
+        const worker = new Worker("./src/workers/modelTrainingWorker.js", { type: "module" });
+
+        // Passo 2: preparar a página para OUVIR o que o worker responder
+        // onmessage é uma função que o navegador chama sozinho toda vez que chega uma mensagem do worker
+        // Aqui só deixamos o "ouvido" ligado: definir a função não executa nada agora
+        // "e" é o evento da mensagem; o que o worker mandou fica dentro de e.data
+        worker.onmessage = (e) => {
+            console.log("[PÁGINA] chegou mensagem do worker:", e.data);
+        };
+    </script>
+</body>
+
+</html>
