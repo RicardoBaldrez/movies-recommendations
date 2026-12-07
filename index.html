@@ -29,11 +29,20 @@
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
         };
 
+        // Passo 7: carregar os filmes gerados pelo prepare-data.js
+        // fetch busca o arquivo; o primeiro await espera a resposta chegar,
+        // o .json() transforma o texto em array de objetos e o segundo await espera essa conversão
+        // Quem lê o arquivo é a página: o worker só recebe os filmes prontos pela mensagem
+        const movies = await (await fetch("./data/movies.json")).json();
+        console.log("[PÁGINA] li o movies.json:", movies.length, "filmes");
+
         // Passo 3: ENVIAR um pedido ao worker
         // postMessage entrega um objeto ao worker; ele chega lá dentro do e.data
         // O navegador manda uma CÓPIA do objeto (o worker não mexe no original da página)
         // "action" é o nome do pedido: é por ele que o worker vai saber o que fazer
-        worker.postMessage({ action: "context" });
+        // Passo 7: os filmes agora vão junto, ao lado da action
+        // { movies } é atalho para { movies: movies } (a chave tem o mesmo nome da variável)
+        worker.postMessage({ action: "context", movies });
         console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>

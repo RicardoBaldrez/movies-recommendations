@@ -48,8 +48,20 @@ function makeContext(movies, users) {
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
 const handlers = {
-  context: (data) => {
-    console.log("[WORKER] executando a action context");
+  // Passo 8: { movies } na entrada já desestrutura o data, pegando só os filmes
+  //   (é o mesmo que receber data e escrever const movies = data.movies)
+  context: ({ movies }) => {
+    console.log("[WORKER] executando a action context com", movies.length, "filmes");
+    // Monta a régua com os filmes recebidos
+    // Os usuários ainda não são necessários para a régua; entram no treino, por isso o [] por enquanto
+    const context = makeContext(movies, []);
+    console.log("[WORKER] régua pronta:", context);
+
+    // Passo 9: DEVOLVE a régua para a página
+    // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
+    // "type" etiqueta a resposta, assim como "action" etiqueta o pedido:
+    //   a página olha o type para saber que tipo de resposta chegou
+    postMessage({ type: "context", context });
   },
 };
 
