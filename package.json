@@ -1,0 +1,20 @@
+{
+    "name": "movies-recomendations",
+    "version": "1.0.0",
+    "description": "Sistema de recomendação de filmes com TensorFlow.js",
+    "type": "module",
+    "scripts": {
+        "prepare-data": "node scripts/prepare-data.js",
+        "start": "browser-sync start --server --files \"index.html, style.css, src/**/*, data/*.json\" --port 3000 --no-notify"
+    },
+    "keywords": [
+        "movies",
+        "tensorflow",
+        "recommendation",
+        "javascript"
+    ],
+    "license": "ISC",
+    "devDependencies": {
+        "browser-sync": "^3.0.4"
+    }
+}
