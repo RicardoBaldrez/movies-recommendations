@@ -6,32 +6,21 @@ Projeto de estudo baseado no recomendador de produtos do e-commerce (Módulo 03 
 
 ## Como rodar
 
-### 1. Baixar os dados do Kaggle
-
-Os dados não estão no repositório. Baixe estes três arquivos do [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset) e coloque na pasta `dados-kaggle/`, na raiz do projeto:
-
-```
-dados-kaggle/
-├── movies_metadata.csv
-├── links_small.csv
-└── ratings_small.csv
-```
-
-### 2. Instalar as dependências
+### 1. Instalar as dependências
 
 ```bash
 npm install
 ```
 
-### 3. Gerar os dados do projeto
+### 2. Gerar os dados do projeto
 
 ```bash
 npm run prepare-data
 ```
 
-Esse comando lê os CSVs e gera `data/movies.json` (os 100 filmes com mais notas) e `data/users.json` (os usuários que gostaram de pelo menos 10 desses filmes).
+Esse comando lê os CSVs do Kaggle que já vêm no repositório, em `dados-kaggle/`, e gera `data/movies.json` (os 100 filmes com mais notas) e `data/users.json` (os usuários que gostaram de pelo menos 10 desses filmes).
 
-### 4. Abrir no navegador
+### 3. Abrir no navegador
 
 ```bash
 npm start

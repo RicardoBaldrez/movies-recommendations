@@ -1,10 +1,6 @@
 # Dependências instaladas pelo npm
 node_modules/
 
-# CSVs originais do Kaggle: grandes demais para o git
-# Quem clonar o projeto baixa do Kaggle e roda "npm run prepare-data"
-dados-kaggle/
-
 # Arquivo que o Finder do macOS cria sozinho
 .DS_Store
 
