@@ -7,6 +7,20 @@
 // - responde com postMessage
 
 // Etapa 3, parte 1: a régua (makeContext)
+// Etapa 3, parte 2: transformar filmes e usuários em vetores (começa pelo TensorFlow.js abaixo)
+
+// Etapa 3.2, passo 1: trazer o TensorFlow.js para dentro do worker
+// import só funciona aqui porque o worker foi criado com { type: "module" } (passo 1 do worker)
+// O endereço é de uma CDN: o navegador baixa a biblioteca da internet, sem npm install
+// "/+esm" pede a versão no formato de módulo (a que aceita import)
+// O número da versão fica fixo para o projeto não mudar sozinho quando sair uma versão nova
+// "* as tf" junta tudo o que a biblioteca oferece num objeto só, chamado tf (tf.tensor, tf.sequential...)
+import * as tf from "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm";
+
+// Exemplo provisório, só para ver o que o TensorFlow faz: um tensor é a "caixa de números" que ele entende
+// Sai daqui quando o encodeMovie estiver pronto
+console.log("[WORKER] TensorFlow.js versão", tf.version.tfjs);
+tf.tensor([[1994, 8.2], [1995, 6.9]]).print();
 
 // Reúne tudo o que as outras funções precisam para transformar filmes e usuários em números:
 // limites de ano e de nota média (para normalizar) e a posição de cada gênero
