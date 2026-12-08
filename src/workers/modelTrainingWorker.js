@@ -137,6 +137,43 @@ function createTrainingData(context) {
   return { inputs, labels };
 }
 
+// Etapa 4, passo 3: cria a rede neural (só a estrutura; o treino vem depois)
+// A rede é uma sequência de camadas: os números entram pela primeira e a resposta sai pela última
+//
+// | Camada    | Neurônios | Ativação | Papel                                                        |
+// |-----------|-----------|----------|--------------------------------------------------------------|
+// | entrada   | 38        | -        | recebe uma linha do inputs (usuário + filme)                 |
+// | oculta 1  | 128       | relu     | combina as 38 casas e encontra padrões                       |
+// | oculta 2  | 64        | relu     | combina os padrões da camada anterior em padrões maiores     |
+// | oculta 3  | 32        | relu     | resume tudo antes da resposta                                |
+// | saída     | 1         | sigmoid  | a chance de o usuário gostar do filme, de 0 a 1              |
+function createModel(inputSize) {
+  // sequential: as camadas ficam empilhadas, uma passando o resultado para a próxima
+  const model = tf.sequential();
+
+  // dense: cada neurônio olha para TODOS os valores da camada anterior
+  // inputShape (só na primeira camada): quantas casas cada exemplo tem (38)
+  // relu: deixa passar só os valores positivos (os negativos viram 0); é o padrão nas camadas ocultas
+  model.add(tf.layers.dense({ inputShape: [inputSize], units: 128, activation: "relu" }));
+  model.add(tf.layers.dense({ units: 64, activation: "relu" }));
+  model.add(tf.layers.dense({ units: 32, activation: "relu" }));
+
+  // sigmoid: espreme qualquer número para ficar entre 0 e 1, como o label (0 = não gostou, 1 = gostou)
+  model.add(tf.layers.dense({ units: 1, activation: "sigmoid" }));
+
+  // compile: define COMO a rede vai aprender
+  // - optimizer "adam": a forma de ajustar a rede a cada erro (o mesmo da pós)
+  // - loss "binaryCrossentropy": a medida do erro quando a resposta é sim/não (1 ou 0)
+  // - metrics "accuracy": mostra a porcentagem de acertos durante o treino
+  model.compile({
+    optimizer: tf.train.adam(0.01),
+    loss: "binaryCrossentropy",
+    metrics: ["accuracy"],
+  });
+
+  return model;
+}
+
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
@@ -159,6 +196,11 @@ const handlers = {
     const liked = labels.filter(([label]) => label === 1).length;
     console.log("[WORKER] exemplos de treino:", inputs.length, "| gostou:", liked, "| não gostou:", inputs.length - liked);
     console.log("[WORKER] primeiro exemplo:", inputs[0], "-> label", labels[0]);
+
+    // Teste provisório: cria a rede e mostra o resumo das camadas no console
+    // inputs[0].length = 38 (o tamanho de cada exemplo)
+    const model = createModel(inputs[0].length);
+    model.summary();
 
     // Passo 9: DEVOLVE a régua para a página
     // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
