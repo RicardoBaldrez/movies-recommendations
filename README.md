@@ -34,12 +34,12 @@ dados-kaggle/*.csv
 data/movies.json + data/users.json
       │  fetch (página)
       ▼
-index.html ──{ action: "train" }──────▶ modelTrainingWorker.js
-   ▲        ◀──{ type: "progress" }───     makeContext → createTrainingData
-   │        ◀──{ type: "trained" }────     → createModel → trainModel
-   │
-   └─────── { action: "recommend" } ──▶  recommend
-            ◀──{ type: "recommendations" }
+index.html + main.js ──{ action: "train" }──────▶ modelTrainingWorker.js
+         ▲          ◀──{ type: "progress" }────     makeContext → createTrainingData
+         │          ◀──{ type: "trained" }─────     → createModel → trainModel
+         │
+         └───────── { action: "recommend" } ───▶   recommend
+                    ◀──{ type: "recommendations" }
 ```
 
 ### 1. Preparação dos dados (`scripts/prepare-data.js`)
@@ -163,9 +163,10 @@ A régua e a rede treinada ficam guardadas no worker. Assim, cada recomendação
 │   │   ├── trainingData.js       createTrainingData: pares usuário+filme e labels
 │   │   ├── model.js              createModel e trainModel: a rede e o treino
 │   │   └── recommend.js          recommend: os 10 filmes com maior chance
-│   └── workers/
-│       └── modelTrainingWorker.js  recebe os pedidos da página e responde
-├── index.html                    a página e a conversa com o worker
+│   ├── workers/
+│   │   └── modelTrainingWorker.js  recebe os pedidos da página e responde
+│   └── main.js                   script da página: conversa com o worker e desenha a tela
+├── index.html                    a estrutura da página
 └── style.css                     o visual
 ```
 
