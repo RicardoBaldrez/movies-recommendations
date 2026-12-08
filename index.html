@@ -5,25 +5,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recomendação de Filmes</title>
+    <!-- Etapa 6, passo 4: o visual da página fica num arquivo separado -->
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <h1>Recomendação de Filmes</h1>
-    <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
-    <p id="status">Carregando os dados...</p>
+    <main>
+        <h1>Recomendação de Filmes</h1>
+        <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
+        <p id="status">Carregando os dados...</p>
 
-    <!-- Etapa 6, passo 2: escolher o usuário e pedir as recomendações -->
-    <!-- "disabled": ficam travados até o treino terminar (sem rede, não há o que recomendar) -->
-    <select id="user-select" disabled></select>
-    <button id="recommend-button" disabled>Recomendar</button>
+        <!-- Etapa 6, passo 2: escolher o usuário e pedir as recomendações -->
+        <!-- "disabled": ficam travados até o treino terminar (sem rede, não há o que recomendar) -->
+        <div class="controls">
+            <select id="user-select" disabled></select>
+            <button id="recommend-button" disabled>Recomendar</button>
+        </div>
 
-    <!-- Etapa 6, passo 3: o que o usuário curtiu, para comparar com as recomendações -->
-    <h2>Gostou de</h2>
-    <ul id="liked"></ul>
+        <!-- Etapa 6, passo 4: as duas listas lado a lado (colunas) -->
+        <div class="columns">
+            <!-- Etapa 6, passo 3: o que o usuário curtiu, para comparar com as recomendações -->
+            <section>
+                <h2>Gostou de</h2>
+                <ul id="liked"></ul>
+            </section>
 
-    <!-- Lista numerada onde aparecem os filmes recomendados -->
-    <h2>Recomendados</h2>
-    <ol id="recommendations"></ol>
+            <!-- Lista numerada onde aparecem os filmes recomendados -->
+            <section>
+                <h2>Recomendados</h2>
+                <ol id="recommendations"></ol>
+            </section>
+        </div>
+    </main>
 
     <script type="module">
         // Passo 1: criar (instanciar) o worker
