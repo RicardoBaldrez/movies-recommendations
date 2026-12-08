@@ -36,13 +36,19 @@
         const movies = await (await fetch("./data/movies.json")).json();
         console.log("[PÁGINA] li o movies.json:", movies.length, "filmes");
 
+        // Etapa 4, passo 1: carregar também os usuários (mesmo jeito dos filmes)
+        // O worker precisa deles para transformar cada usuário em vetor (encodeUser) e, depois, treinar
+        const users = await (await fetch("./data/users.json")).json();
+        console.log("[PÁGINA] li o users.json:", users.length, "usuários");
+
         // Passo 3: ENVIAR um pedido ao worker
         // postMessage entrega um objeto ao worker; ele chega lá dentro do e.data
         // O navegador manda uma CÓPIA do objeto (o worker não mexe no original da página)
         // "action" é o nome do pedido: é por ele que o worker vai saber o que fazer
         // Passo 7: os filmes agora vão junto, ao lado da action
         // { movies } é atalho para { movies: movies } (a chave tem o mesmo nome da variável)
-        worker.postMessage({ action: "context", movies });
+        // Etapa 4, passo 1: os usuários vão junto, ao lado dos filmes
+        worker.postMessage({ action: "context", movies, users });
         console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>

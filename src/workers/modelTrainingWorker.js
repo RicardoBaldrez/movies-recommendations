@@ -112,14 +112,16 @@ function encodeUser(user, context) {
 const handlers = {
   // Passo 8: { movies } na entrada já desestrutura o data, pegando só os filmes
   //   (é o mesmo que receber data e escrever const movies = data.movies)
-  context: ({ movies }) => {
-    console.log("[WORKER] executando a action context com", movies.length, "filmes");
-    // Monta a régua com os filmes recebidos
-    // Os usuários ainda não são necessários para a régua; entram no treino, por isso o [] por enquanto
-    const context = makeContext(movies, []);
+  // Etapa 4, passo 1: agora pega também os usuários ({ movies, users })
+  context: ({ movies, users }) => {
+    console.log("[WORKER] executando a action context com", movies.length, "filmes e", users.length, "usuários");
+    // Monta a régua com os filmes e os usuários recebidos
+    const context = makeContext(movies, users);
     console.log("[WORKER] régua pronta:", context);
 
-     console.log("[WORKER] primeiro filme virou:", encodeMovie(movies[0], context));
+    // Testes provisórios: mostram o vetor do primeiro filme e do primeiro usuário
+    console.log("[WORKER] primeiro filme virou:", encodeMovie(movies[0], context));
+    console.log("[WORKER] primeiro usuário virou:", encodeUser(users[0], context));
 
     // Passo 9: DEVOLVE a régua para a página
     // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
