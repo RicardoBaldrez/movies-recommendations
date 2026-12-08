@@ -48,7 +48,8 @@
         // Passo 7: os filmes agora vão junto, ao lado da action
         // { movies } é atalho para { movies: movies } (a chave tem o mesmo nome da variável)
         // Etapa 4, passo 1: os usuários vão junto, ao lado dos filmes
-        worker.postMessage({ action: "context", movies, users });
+        // Etapa 4, passo 5: o pedido agora é "train" (treinar a rede), no lugar do "context" de teste
+        worker.postMessage({ action: "train", movies, users });
         console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>

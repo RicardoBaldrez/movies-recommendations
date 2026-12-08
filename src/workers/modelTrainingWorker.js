@@ -17,11 +17,6 @@
 // "* as tf" junta tudo o que a biblioteca oferece num objeto só, chamado tf (tf.tensor, tf.sequential...)
 import * as tf from "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm";
 
-// Exemplo provisório, só para ver o que o TensorFlow faz: um tensor é a "caixa de números" que ele entende
-// Sai daqui quando o encodeMovie estiver pronto
-console.log("[WORKER] TensorFlow.js versão", tf.version.tfjs);
-tf.tensor([[1994, 8.2], [1995, 6.9]]).print();
-
 // Reúne tudo o que as outras funções precisam para transformar filmes e usuários em números:
 // limites de ano e de nota média (para normalizar) e a posição de cada gênero
 // Não cria vetor nenhum: só "desenha o formulário" que o encodedMovie vai preencher
@@ -223,58 +218,52 @@ async function trainModel(model, { inputs, labels }) {
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
+// Etapa 4, passo 5: a régua e a rede treinada ficam guardadas aqui, fora dos handlers
+// Assim elas continuam existindo depois que o treino termina, e a action "recommend" (etapa 5)
+// vai poder usar as duas sem treinar de novo
+// "let" porque começam vazias (null) e só ganham valor quando o treino acontece
+let context = null;
+let model = null;
+
 const handlers = {
-  // Passo 8: { movies } na entrada já desestrutura o data, pegando só os filmes
-  //   (é o mesmo que receber data e escrever const movies = data.movies)
-  // Etapa 4, passo 1: agora pega também os usuários ({ movies, users })
-  // Etapa 4, passo 4: "async" porque agora o handler espera (await) o treino terminar
-  context: async ({ movies, users }) => {
-    console.log("[WORKER] executando a action context com", movies.length, "filmes e", users.length, "usuários");
-    // Monta a régua com os filmes e os usuários recebidos
-    const context = makeContext(movies, users);
-    console.log("[WORKER] régua pronta:", context);
+  // Etapa 4, passo 5: a action "train" substitui a "context" de teste
+  // { movies, users } na entrada desestrutura o data (o mesmo que const movies = data.movies...)
+  // "async" porque o handler espera (await) o treino terminar
+  train: async ({ movies, users }) => {
+    console.log("[WORKER] treinando com", movies.length, "filmes e", users.length, "usuários");
 
-    // Testes provisórios: mostram o vetor do primeiro filme e do primeiro usuário
-    console.log("[WORKER] primeiro filme virou:", encodeMovie(movies[0], context));
-    console.log("[WORKER] primeiro usuário virou:", encodeUser(users[0], context));
+    // 1. A régua (makeContext)
+    context = makeContext(movies, users);
 
-    // Teste provisório: quantos exemplos saíram, quantos são "gostou" e como fica o primeiro
-    const { inputs, labels } = createTrainingData(context);
-    const liked = labels.filter(([label]) => label === 1).length;
-    console.log("[WORKER] exemplos de treino:", inputs.length, "| gostou:", liked, "| não gostou:", inputs.length - liked);
-    console.log("[WORKER] primeiro exemplo:", inputs[0], "-> label", labels[0]);
+    // 2. Os exemplos: pares usuário+filme (38 casas) e a resposta certa (label)
+    const trainingData = createTrainingData(context);
 
-    // Teste provisório: cria a rede e mostra o resumo das camadas no console
-    // inputs[0].length = 38 (o tamanho de cada exemplo)
-    const model = createModel(inputs[0].length);
-    model.summary();
+    // 3. A rede, com a entrada do tamanho de cada exemplo (38)
+    model = createModel(trainingData.inputs[0].length);
 
-    // Teste provisório: treina a rede; o progresso chega na página como type "progress"
-    console.log("[WORKER] começando o treino...");
-    await trainModel(model, { inputs, labels });
-    console.log("[WORKER] treino terminado");
+    // 4. O treino; o progresso chega na página como type "progress", a cada época
+    await trainModel(model, trainingData);
 
-    // Passo 9: DEVOLVE a régua para a página
-    // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
-    // "type" etiqueta a resposta, assim como "action" etiqueta o pedido:
-    //   a página olha o type para saber que tipo de resposta chegou
-    postMessage({ type: "context", context });
+    // 5. Avisa a página que terminou
+    // postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
+    // "type" etiqueta a resposta, assim como "action" etiqueta o pedido
+    postMessage({ type: "trained" });
   },
 };
 
 // Passo 4: o worker OUVE os pedidos da página
 // "self" é o próprio worker (aqui dentro não existe window nem document: ele não enxerga a página)
 // O navegador chama esta função sozinho toda vez que a página faz worker.postMessage(...)
-// "e" é o envelope; o objeto que a página mandou ({ action: "context" }) chega em e.data
+// "e" é o envelope; o objeto que a página mandou ({ action: "train", movies, users }) chega em e.data
 self.onmessage = (e) => {
   // Passo 5: separar O QUE FAZER (action) dos DADOS para fazer (o resto)
   // Desestruturação: tira o campo action de dentro do e.data e guarda numa variável
-  // ...data ("rest") junta todo o resto do objeto: hoje vem vazio {}, depois virá { movies }
+  // ...data ("rest") junta todo o resto do objeto: no "train", vem { movies, users }
   const { action, ...data } = e.data;
-  console.log("[WORKER] action:", action, "| dados:", data);
+  console.log("[WORKER] action:", action);
 
   // Passo 6: procura a action no cardápio e, se existir, chama a função passando os dados
-  // handlers[action] com colchetes = busca pela chave guardada na variável (aqui, handlers["context"])
+  // handlers[action] com colchetes = busca pela chave guardada na variável (aqui, handlers["train"])
   // O if protege contra uma action que não existe: sem ele, chamar undefined(data) daria erro
   if (handlers[action]) handlers[action](data);
 };
