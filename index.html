@@ -15,6 +15,15 @@
         <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
         <p id="status">Carregando os dados...</p>
 
+        <!-- Etapa 6, passo 5: loader (bolinha girando + barra que enche a cada época) -->
+        <!-- Some quando o treino termina (o JavaScript coloca a classe "hidden") -->
+        <div id="loader" class="loader">
+            <div class="spinner"></div>
+            <div class="progress">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+
         <!-- Etapa 6, passo 2: escolher o usuário e pedir as recomendações -->
         <!-- "disabled": ficam travados até o treino terminar (sem rede, não há o que recomendar) -->
         <div class="controls">
@@ -60,6 +69,25 @@
         const recommendationsList = document.getElementById("recommendations");
         const likedList = document.getElementById("liked");
 
+        // Etapa 6, passo 5: o loader e a barra de progresso
+        const loader = document.getElementById("loader");
+        const progressBar = document.getElementById("progress-bar");
+
+        // Etapa 6, passo 5: monta o <li> de um filme (usado nas duas listas)
+        // badge = o destaque da direita: a nota do usuário (Gostou de) ou a chance (Recomendados)
+        // Cada gênero vira uma "etiqueta" (tag) separada
+        function movieItem({ title, year, genres }, badge) {
+            const tags = genres.map((genre) => `<span class="tag">${genre}</span>`).join("");
+            return `
+                <li class="movie">
+                    <div class="movie-info">
+                        <strong>${title}</strong> <span class="year">${year}</span>
+                        <div class="tags">${tags}</div>
+                    </div>
+                    <span class="badge">${badge}</span>
+                </li>`;
+        }
+
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
 
@@ -68,6 +96,8 @@
             if (e.data.type === "progress") {
                 const { epoch, epochs, accuracy } = e.data;
                 status.textContent = `Treinando... época ${epoch} de ${epochs} (acertos: ${(accuracy * 100).toFixed(1)}%)`;
+                // Etapa 6, passo 5: a barra enche na proporção das épocas (3 de 10 -> 30%)
+                progressBar.style.width = `${(epoch / epochs) * 100}%`;
             }
 
             // Etapa 6, passo 1: treino terminou
@@ -76,14 +106,15 @@
                 status.textContent = "Rede treinada! Escolha um usuário.";
                 userSelect.disabled = false;
                 recommendButton.disabled = false;
+                // Etapa 6, passo 5: esconde o loader
+                loader.classList.add("hidden");
             }
 
             // Etapa 6, passo 2: recomendações chegaram -> desenha a lista na tela
-            // Para cada filme, um <li> com: título (ano) - gêneros - chance em %
+            // Etapa 6, passo 5: cada filme vira um movieItem, com a chance em % no destaque
             if (e.data.type === "recommendations") {
                 recommendationsList.innerHTML = e.data.recommendations
-                    .map(({ title, year, genres, score }) =>
-                        `<li>${title} (${year}) - ${genres.join(", ")} - ${(score * 100).toFixed(1)}%</li>`)
+                    .map((movie) => movieItem(movie, `${(movie.score * 100).toFixed(0)}%`))
                     .join("");
             }
         };
@@ -97,8 +128,8 @@
             // Etapa 6, passo 3: mostra os filmes que ele curtiu (nota >= 4, a mesma regra do worker)
             likedList.innerHTML = user.ratings
                 .filter((movie) => movie.rating >= 4)
-                .map(({ title, year, genres, rating }) =>
-                    `<li>${title} (${year}) - ${genres.join(", ")} - nota ${rating}</li>`)
+                // Etapa 6, passo 5: mesmo movieItem, com a nota que ele deu (★ 4.5) no destaque
+                .map((movie) => movieItem(movie, `★ ${movie.rating}`))
                 .join("");
         });
 
