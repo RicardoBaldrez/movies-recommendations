@@ -215,6 +215,48 @@ async function trainModel(model, { inputs, labels }) {
   ys.dispose();
 }
 
+// Etapa 5, passo 1: recomenda filmes para UM usuário, usando a régua e a rede já treinadas
+// Para cada filme que ele AINDA NÃO avaliou, monta o mesmo input do treino (usuário + filme, 38 casas)
+// e pergunta à rede: "qual a chance de ele gostar?". Devolve os de maior chance.
+//
+// Cada recomendação devolvida:
+// | Campo  | Valor                                                     |
+// |--------|-----------------------------------------------------------|
+// | id     | id do filme (o mesmo do movies.json)                      |
+// | title  | título do filme                                           |
+// | year   | ano                                                       |
+// | genres | gêneros                                                   |
+// | score  | 0 a 1: a chance de o usuário gostar, segundo a rede       |
+function recommend(user, context, model, limit = 10) {
+  // O vetor do usuário (19 casas), igual ao do treino
+  const userVector = encodeUser(user, context);
+
+  // Os filmes que ele já avaliou (gostando ou não) não entram: ele já assistiu
+  // Set: uma lista sem repetição que responde rápido "esse id está aqui?" (has)
+  const seenIds = new Set(user.ratings.map((movie) => movie.id));
+  const candidates = context.movies.filter((movie) => !seenIds.has(movie.id));
+
+  // Um input por filme candidato: [...usuário, ...filme], 38 casas, como no createTrainingData
+  const inputs = candidates.map((movie) => [...userVector, ...encodeMovie(movie, context)]);
+
+  // predict: a rede responde uma chance (0 a 1) para cada linha do input
+  // tf.tidy libera sozinho os tensores criados aqui dentro (o mesmo papel do dispose do treino)
+  // dataSync tira os números de dentro do tensor e devolve uma lista comum do JavaScript
+  const scores = tf.tidy(() => model.predict(tf.tensor2d(inputs)).dataSync());
+
+  // Junta cada filme com a sua chance, ordena da maior para a menor e fica com os "limit" primeiros
+  return candidates
+    .map((movie, i) => ({
+      id: movie.id,
+      title: movie.title,
+      year: movie.year,
+      genres: movie.genres,
+      score: scores[i],
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
+}
+
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
@@ -248,6 +290,18 @@ const handlers = {
     // postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
     // "type" etiqueta a resposta, assim como "action" etiqueta o pedido
     postMessage({ type: "trained" });
+  },
+
+  // Etapa 5, passo 1: a página manda um usuário e recebe os filmes recomendados para ele
+  recommend: ({ user }) => {
+    // Sem treino, não há rede para perguntar: avisa a página em vez de dar erro
+    if (!model) {
+      postMessage({ type: "error", message: "A rede ainda não foi treinada: mande a action train antes" });
+      return;
+    }
+
+    const recommendations = recommend(user, context, model);
+    postMessage({ type: "recommendations", userId: user.id, recommendations });
   },
 };
 

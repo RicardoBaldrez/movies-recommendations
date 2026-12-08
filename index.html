@@ -27,6 +27,18 @@
         // "e" é o evento da mensagem; o que o worker mandou fica dentro de e.data
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
+
+            // Etapa 5, passo 1: agora a página olha o type para decidir o que fazer
+            // Treino terminou -> pede recomendações para o primeiro usuário (teste provisório)
+            if (e.data.type === "trained") {
+                worker.postMessage({ action: "recommend", user: users[0] });
+            }
+
+            // Recomendações chegaram -> mostra numa tabela no console
+            // console.table desenha uma lista de objetos como tabela (uma linha por filme)
+            if (e.data.type === "recommendations") {
+                console.table(e.data.recommendations);
+            }
         };
 
         // Passo 7: carregar os filmes gerados pelo prepare-data.js
