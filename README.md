@@ -68,11 +68,11 @@ Formato gerado:
 { "id": 2, "name": "Usuário 2", "ratings": [{ "id": 9603, "title": "Clueless", ..., "rating": 5 }, ...] }
 ```
 
-### 2. A régua (`src/ml/context.js`)
+### 2. A régua (`src/machine-learning/context.js`)
 
 `makeContext` calcula o que é preciso para transformar filmes em números: o menor e o maior ano, a menor e a maior nota média, e a posição de cada um dos 17 gêneros no vetor.
 
-### 3. Filmes e usuários viram vetores (`src/ml/encoders.js`)
+### 3. Filmes e usuários viram vetores (`src/machine-learning/encoders.js`)
 
 Uma rede neural só entende números. Cada filme vira um vetor de **19 casas**:
 
@@ -94,7 +94,7 @@ Cada usuário vira a **média dos vetores dos filmes de que ele gostou** (nota �
 
 Exemplo, Usuário 2 (gostou de 15 filmes, quase todos dos anos 90): `[0.64, 0.66, 0.13, 0.47, ...]`.
 
-### 4. Exemplos de treino (`src/ml/trainingData.js`)
+### 4. Exemplos de treino (`src/machine-learning/trainingData.js`)
 
 Cada nota dada por um usuário vira **um exemplo**:
 
@@ -103,7 +103,7 @@ Cada nota dada por um usuário vira **um exemplo**:
 
 A rede vê o input, tenta adivinhar a label e se ajusta quando erra. Os exemplos com label 0 são tão importantes quanto os de label 1: é com eles que a rede aprende o que o usuário **não** curte.
 
-### 5. A rede neural (`src/ml/model.js`)
+### 5. A rede neural (`src/machine-learning/model.js`)
 
 | Camada | Neurônios | Ativação | Papel |
 |---|---|---|---|
@@ -126,7 +126,7 @@ Configuração do treino:
 
 Resultado típico: **~76% de acertos tanto no treino quanto na prova**. Como a prova é parecida com o treino, a rede aprendeu padrões em vez de decorar os exemplos. Para comparar: chutar sempre "gostou" acertaria 67%.
 
-### 6. A recomendação (`src/ml/recommend.js`)
+### 6. A recomendação (`src/machine-learning/recommend.js`)
 
 Para o usuário escolhido:
 
@@ -156,7 +156,7 @@ A régua e a rede treinada ficam guardadas no worker. Assim, cada recomendação
 ├── scripts/
 │   └── prepare-data.js           CSVs → movies.json e users.json
 ├── src/
-│   ├── ml/
+│   ├── machine-learning/        Machine Learning: dados → vetores → rede → recomendação
 │   │   ├── tf.js                 import do TensorFlow.js (CDN, versão fixa)
 │   │   ├── context.js            makeContext: a régua
 │   │   ├── encoders.js           encodeMovie e encodeUser: filme/usuário → vetor

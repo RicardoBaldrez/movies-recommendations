@@ -7,10 +7,10 @@
 // |-----------|------------------|---------------------------------------------------|
 // | train     | movies, users    | "progress" a cada época, "trained" no fim         |
 // | recommend | user             | "recommendations" ou "error" (se não treinou)     |
-import { makeContext } from "../ml/context.js";
-import { createTrainingData } from "../ml/trainingData.js";
-import { createModel, trainModel } from "../ml/model.js";
-import { recommend } from "../ml/recommend.js";
+import { makeContext } from "../machine-learning/context.js";
+import { createTrainingData } from "../machine-learning/trainingData.js";
+import { createModel, trainModel } from "../machine-learning/model.js";
+import { recommend } from "../machine-learning/recommend.js";
 
 // Guardados entre mensagens: o "recommend" usa a régua e a rede do último "train"
 let context = null;
