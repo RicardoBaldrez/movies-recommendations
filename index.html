@@ -17,7 +17,12 @@
     <select id="user-select" disabled></select>
     <button id="recommend-button" disabled>Recomendar</button>
 
+    <!-- Etapa 6, passo 3: o que o usuário curtiu, para comparar com as recomendações -->
+    <h2>Gostou de</h2>
+    <ul id="liked"></ul>
+
     <!-- Lista numerada onde aparecem os filmes recomendados -->
+    <h2>Recomendados</h2>
     <ol id="recommendations"></ol>
 
     <script type="module">
@@ -40,6 +45,7 @@
         const userSelect = document.getElementById("user-select");
         const recommendButton = document.getElementById("recommend-button");
         const recommendationsList = document.getElementById("recommendations");
+        const likedList = document.getElementById("liked");
 
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
@@ -74,6 +80,13 @@
         recommendButton.addEventListener("click", () => {
             const user = users.find((u) => u.id === Number(userSelect.value));
             worker.postMessage({ action: "recommend", user });
+
+            // Etapa 6, passo 3: mostra os filmes que ele curtiu (nota >= 4, a mesma regra do worker)
+            likedList.innerHTML = user.ratings
+                .filter((movie) => movie.rating >= 4)
+                .map(({ title, year, genres, rating }) =>
+                    `<li>${title} (${year}) - ${genres.join(", ")} - nota ${rating}</li>`)
+                .join("");
         });
 
         // Passo 7: carregar os filmes gerados pelo prepare-data.js
