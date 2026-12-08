@@ -82,6 +82,30 @@ function encodeMovie(movie, context) {
   return [year, vote, ...genres];
 }
 
+// Nota a partir da qual consideramos que o usuário "gostou" do filme (a mesma do prepare-data.js)
+const LIKE_RATING = 4;
+
+// Etapa 3.2, passo 3: transforma UM usuário em um vetor, seguindo a mesma régua (context)
+// O usuário vira a MÉDIA dos vetores dos filmes de que ele gostou (nota >= LIKE_RATING)
+// Por isso o vetor do usuário tem as mesmas 19 casas do filme, na mesma ordem:
+// | Casa(s)  | Campo           | Valor                                                       |
+// |----------|-----------------|-------------------------------------------------------------|
+// | 0        | ano             | 0 a 1: média dos anos (perto de 1 = prefere filmes novos)   |
+// | 1        | nota média      | 0 a 1: média das notas (perto de 1 = prefere bem avaliados) |
+// | 2 a 18   | gêneros         | 0 a 1: fração dos filmes curtidos que têm o gênero          |
+// |          |                 | (0.6 em Drama = 60% dos filmes que ele curtiu são Drama)    |
+function encodeUser(user, context) {
+  // Só os filmes de que ele gostou, já transformados em vetor pelo encodeMovie
+  const likedVectors = user.ratings
+    .filter((movie) => movie.rating >= LIKE_RATING)
+    .map((movie) => encodeMovie(movie, context));
+
+  // Média casa por casa: soma a casa i de todos os vetores e divide pela quantidade de vetores
+  return likedVectors[0].map(
+    (_, i) => likedVectors.reduce((sum, vector) => sum + vector[i], 0) / likedVectors.length,
+  );
+}
+
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
