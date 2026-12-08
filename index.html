@@ -12,6 +12,14 @@
     <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
     <p id="status">Carregando os dados...</p>
 
+    <!-- Etapa 6, passo 2: escolher o usuário e pedir as recomendações -->
+    <!-- "disabled": ficam travados até o treino terminar (sem rede, não há o que recomendar) -->
+    <select id="user-select" disabled></select>
+    <button id="recommend-button" disabled>Recomendar</button>
+
+    <!-- Lista numerada onde aparecem os filmes recomendados -->
+    <ol id="recommendations"></ol>
+
     <script type="module">
         // Passo 1: criar (instanciar) o worker
         // new Worker(...) diz ao navegador: "pegue este arquivo e rode ele numa thread separada"
@@ -28,6 +36,11 @@
         // Etapa 6, passo 1: o parágrafo de status, para trocar o texto dele
         const status = document.getElementById("status");
 
+        // Etapa 6, passo 2: os outros elementos da tela
+        const userSelect = document.getElementById("user-select");
+        const recommendButton = document.getElementById("recommend-button");
+        const recommendationsList = document.getElementById("recommendations");
+
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
 
@@ -39,22 +52,29 @@
             }
 
             // Etapa 6, passo 1: treino terminou
+            // Etapa 6, passo 2: destrava o seletor e o botão (sai o teste provisório do users[0])
             if (e.data.type === "trained") {
-                status.textContent = "Rede treinada!";
+                status.textContent = "Rede treinada! Escolha um usuário.";
+                userSelect.disabled = false;
+                recommendButton.disabled = false;
             }
 
-            // Etapa 5, passo 1: agora a página olha o type para decidir o que fazer
-            // Treino terminou -> pede recomendações para o primeiro usuário (teste provisório)
-            if (e.data.type === "trained") {
-                worker.postMessage({ action: "recommend", user: users[0] });
-            }
-
-            // Recomendações chegaram -> mostra numa tabela no console
-            // console.table desenha uma lista de objetos como tabela (uma linha por filme)
+            // Etapa 6, passo 2: recomendações chegaram -> desenha a lista na tela
+            // Para cada filme, um <li> com: título (ano) - gêneros - chance em %
             if (e.data.type === "recommendations") {
-                console.table(e.data.recommendations);
+                recommendationsList.innerHTML = e.data.recommendations
+                    .map(({ title, year, genres, score }) =>
+                        `<li>${title} (${year}) - ${genres.join(", ")} - ${(score * 100).toFixed(1)}%</li>`)
+                    .join("");
             }
         };
+
+        // Etapa 6, passo 2: clique no botão -> acha o usuário escolhido e pede as recomendações
+        // userSelect.value é o id do <option> escolhido, em texto; Number() transforma em número
+        recommendButton.addEventListener("click", () => {
+            const user = users.find((u) => u.id === Number(userSelect.value));
+            worker.postMessage({ action: "recommend", user });
+        });
 
         // Passo 7: carregar os filmes gerados pelo prepare-data.js
         // fetch busca o arquivo; o primeiro await espera a resposta chegar,
@@ -67,6 +87,12 @@
         // O worker precisa deles para transformar cada usuário em vetor (encodeUser) e, depois, treinar
         const users = await (await fetch("./data/users.json")).json();
         console.log("[PÁGINA] li o users.json:", users.length, "usuários");
+
+        // Etapa 6, passo 2: preenche o seletor com um <option> por usuário
+        // value = id (para achar o usuário no clique); texto = nome que aparece na tela
+        userSelect.innerHTML = users
+            .map((user) => `<option value="${user.id}">${user.name}</option>`)
+            .join("");
 
         // Passo 3: ENVIAR um pedido ao worker
         // postMessage entrega um objeto ao worker; ele chega lá dentro do e.data
