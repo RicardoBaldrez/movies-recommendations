@@ -174,6 +174,52 @@ function createModel(inputSize) {
   return model;
 }
 
+// Etapa 4, passo 4: treina a rede com os exemplos (é aqui que ela aprende)
+// "async" porque o treino demora: o await espera ele terminar sem travar o worker
+//
+// | Opção           | Valor | O que significa                                                     |
+// |-----------------|-------|---------------------------------------------------------------------|
+// | epochs          | 10    | quantas vezes a rede passa pelos 14.687 exemplos                    |
+// | batchSize       | 32    | quantos exemplos ela vê antes de ajustar os pesos                   |
+// | shuffle         | true  | embaralha os exemplos a cada época (não decora a ordem)             |
+// | validationSplit | 0.2   | separa 20% dos exemplos para PROVA: a rede não treina com eles,     |
+// |                 |       | só é testada; se acertar bem no treino e mal na prova, decorou      |
+async function trainModel(model, { inputs, labels }) {
+  // Converte as tabelas (arrays de arrays) em tensores: o formato que a rede consome
+  // tensor2d = tabela de 2 dimensões: [14687 linhas, 38 colunas] e [14687 linhas, 1 coluna]
+  const xs = tf.tensor2d(inputs);
+  const ys = tf.tensor2d(labels);
+
+  const epochs = 10;
+
+  await model.fit(xs, ys, {
+    epochs,
+    batchSize: 32,
+    shuffle: true,
+    validationSplit: 0.2,
+    callbacks: {
+      // O TensorFlow chama esta função sozinho no fim de cada época
+      // logs traz as notas da época: loss/acc (treino) e val_loss/val_acc (prova)
+      onEpochEnd: (epoch, logs) => {
+        // Avisa a página do progresso, com um type novo: "progress"
+        postMessage({
+          type: "progress",
+          epoch: epoch + 1, // o TensorFlow conta a partir de 0; para a gente, a primeira é a 1
+          epochs,
+          loss: logs.loss,
+          accuracy: logs.acc,
+          valLoss: logs.val_loss,
+          valAccuracy: logs.val_acc,
+        });
+      },
+    },
+  });
+
+  // Tensores ficam fora da memória normal do JavaScript: precisam ser liberados à mão
+  xs.dispose();
+  ys.dispose();
+}
+
 // Passo 6: um "cardápio" que liga cada action à função que deve rodar (mesmo padrão da pós)
 // A chave é o nome da action; o valor é a função que recebe os dados (o "data" do passo 5)
 // Para criar um pedido novo no futuro (ex.: treinar), basta acrescentar uma linha aqui
@@ -181,7 +227,8 @@ const handlers = {
   // Passo 8: { movies } na entrada já desestrutura o data, pegando só os filmes
   //   (é o mesmo que receber data e escrever const movies = data.movies)
   // Etapa 4, passo 1: agora pega também os usuários ({ movies, users })
-  context: ({ movies, users }) => {
+  // Etapa 4, passo 4: "async" porque agora o handler espera (await) o treino terminar
+  context: async ({ movies, users }) => {
     console.log("[WORKER] executando a action context com", movies.length, "filmes e", users.length, "usuários");
     // Monta a régua com os filmes e os usuários recebidos
     const context = makeContext(movies, users);
@@ -201,6 +248,11 @@ const handlers = {
     // inputs[0].length = 38 (o tamanho de cada exemplo)
     const model = createModel(inputs[0].length);
     model.summary();
+
+    // Teste provisório: treina a rede; o progresso chega na página como type "progress"
+    console.log("[WORKER] começando o treino...");
+    await trainModel(model, { inputs, labels });
+    console.log("[WORKER] treino terminado");
 
     // Passo 9: DEVOLVE a régua para a página
     // Aqui dentro, postMessage (sem "worker." na frente) é o do próprio worker: manda para quem o criou
