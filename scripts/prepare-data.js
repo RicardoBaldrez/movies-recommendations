@@ -1,19 +1,12 @@
 // Prepara os dados do projeto: lê os CSVs do Kaggle e gera data/movies.json e data/users.json
-// Roda no Node, não no navegador. Comando (na raiz do projeto): npm run prepare-data
-// No e-commerce, products.json e users.json foram escritos à mão; aqui são milhares de linhas,
-// então este script faz esse trabalho
-
-// readFileSync / writeFileSync: ler e gravar arquivos; mkdirSync: criar pasta
-// Vêm prontos com o Node, então não precisamos instalar nada
+// Roda no Node (não no navegador): npm run prepare-data
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
-// Tamanho da amostra (decidido na etapa 1)
-// Mudar estes números muda o tamanho do treino: mais filmes e usuários = treino mais lento
+// Tamanho da amostra: mais filmes e usuários = treino mais lento
 const TOP_MOVIES = 100; // fica só com os 100 filmes que receberam mais notas
 const MIN_LIKES = 10; // fica só com quem gostou de pelo menos 10 desses filmes
 const LIKE_RATING = 4; // nota a partir da qual consideramos "gostou"
 
-// Onde estão os CSVs e onde gravar os JSONs (caminhos a partir da raiz do projeto)
 const RAW_DIR = "dados-kaggle";
 const OUT_DIR = "data";
 
@@ -22,9 +15,8 @@ const OUT_DIR = "data";
 // ---------------------------------------------------------------------------
 
 // Transforma o texto de um CSV em uma lista de objetos: [{ coluna: valor, ... }, ...]
-// Por que não usar split(',') e split('\n')? Porque textos entre aspas podem ter
-// vírgulas e quebras de linha (armadilhas 1 e 2 da etapa 1)
-// A ideia: ler letra por letra, lembrando só de uma coisa: "estou dentro de aspas?"
+// Não dá para usar split(',') e split('\n'): textos entre aspas podem ter vírgulas e quebras de linha
+// Por isso lê letra por letra, lembrando se está dentro de aspas
 function parseCSV(text) {
   const rows = []; // todas as linhas já separadas em colunas
   let row = []; // colunas da linha atual
@@ -88,8 +80,7 @@ const readCSV = (fileName) =>
 // ---------------------------------------------------------------------------
 
 // Os gêneros vêm como texto, com aspas simples: "[{'id': 16, 'name': 'Animation'}, ...]"
-// Isso não é JSON válido (armadilha 2 dos valores); trocamos ' por " e aí o JSON.parse funciona
-// No fim, ficamos só com os nomes: ["Animation", "Comedy", "Family"]
+// Isso não é JSON válido: trocando ' por " o JSON.parse funciona. Ficam só os nomes
 function parseGenres(text) {
   return JSON.parse(text.replaceAll("'", '"')).map((genre) => genre.name);
 }
@@ -97,18 +88,16 @@ function parseGenres(text) {
 // Transforma uma linha do movies_metadata.csv em um filme limpo,
 // ou devolve null se a linha não serve
 function toMovie(row) {
-  // Linha estragada (armadilha 3 da leitura): o id precisa ser só número
+  // Algumas linhas do CSV vêm quebradas: o id precisa ser só número
   if (!/^\d+$/.test(row.id)) return null;
 
-  // No CSV tudo é texto: "7.7" precisa virar 7.7 (armadilha 1 dos valores)
-  // Number("") dá 0 e Number(undefined) dá NaN; os dois são "falsos" no if abaixo
+  // No CSV tudo é texto: "7.7" precisa virar 7.7
   const voteCount = Number(row.vote_count);
   const voteAverage = Number(row.vote_average);
-  // release_date vem como "1995-10-30"; só os 4 primeiros caracteres interessam: o ano
+  // release_date vem como "1995-10-30": só o ano interessa
   const year = Number(row.release_date?.slice(0, 4));
 
-  // Sem ano ou sem votos, descarta (armadilha 3 dos valores)
-  // Sem votos, o vote_average 0.0 quer dizer "ninguém votou", e não "filme ruim"
+  // Sem ano ou sem votos, descarta (vote_average 0.0 sem votos = "ninguém votou", não "filme ruim")
   if (!year || !voteCount) return null;
 
   return {
@@ -137,7 +126,7 @@ const metadata = readCSV("movies_metadata.csv");
 const moviesById = {};
 metadata.forEach((row) => {
   const movie = toMovie(row);
-  // Id repetido (armadilha 4 dos valores): fica com o primeiro que aparecer
+  // O CSV tem ids repetidos: fica com o primeiro
   if (movie && !moviesById[movie.id]) moviesById[movie.id] = movie;
 });
 
@@ -162,19 +151,16 @@ const topMovieIds = Object.entries(ratingsCountByMovie)
   .sort((a, b) => b[1] - a[1])
   .slice(0, TOP_MOVIES)
   .map(([id]) => Number(id));
-// Set: lista que responde rápido à pergunta "este id está aqui?"
 const topMovieIdsSet = new Set(topMovieIds);
-// A lista final de filmes, do mais avaliado para o menos avaliado
 const movies = topMovieIds.map((id) => moviesById[id]);
 
 // 5. Usuários, cada um com as notas que deu a esses 100 filmes
-//    Mesmo formato do e-commerce: lá cada compra guardava o produto inteiro (purchases);
-//    aqui cada nota guarda o filme inteiro mais a nota dada (ratings)
+//    Cada nota guarda o filme inteiro mais a nota dada
 const ratingsByUser = {};
 ratings
   .filter(({ movie }) => topMovieIdsSet.has(movie.id))
   .forEach(({ userId, movie, rating }) => {
-    ratingsByUser[userId] ??= []; // cria a lista na primeira nota do usuário
+    ratingsByUser[userId] ??= [];
     ratingsByUser[userId].push({ ...movie, rating });
   });
 
@@ -183,7 +169,7 @@ const users = Object.entries(ratingsByUser)
     id: Number(id),
     // O dataset não tem nome, só o número do usuário
     name: `Usuário ${id}`,
-    // Da maior nota para a menor, como na lista "O que ele assistiu" da tela
+    // Da maior nota para a menor
     ratings: userRatings.sort((a, b) => b.rating - a.rating),
   }))
   // Só quem gostou de pelo menos 10 filmes: com poucos, a média não representa um gosto
@@ -192,9 +178,8 @@ const users = Object.entries(ratingsByUser)
     return likes.length >= MIN_LIKES;
   });
 
-// 6. Grava os JSONs
-//    JSON.stringify(dados, null, 2): transforma em texto com 2 espaços de recuo, para ler fácil
-mkdirSync(OUT_DIR, { recursive: true }); // cria a pasta data/ se ainda não existir
+// 6. Grava os JSONs (com recuo, para ler fácil)
+mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(`${OUT_DIR}/movies.json`, JSON.stringify(movies, null, 2));
 writeFileSync(`${OUT_DIR}/users.json`, JSON.stringify(users, null, 2));
 
@@ -202,8 +187,8 @@ writeFileSync(`${OUT_DIR}/users.json`, JSON.stringify(users, null, 2));
 // Resumo no terminal, para conferir os números
 // ---------------------------------------------------------------------------
 
-// Cada usuário vira um exemplo de treino para cada filme (igual ao createTrainingData da pós)
-const examples = users.length * movies.length;
+// Cada nota vira um exemplo de treino (createTrainingData)
+const examples = users.reduce((total, user) => total + user.ratings.length, 0);
 const likes = users.reduce(
   (total, user) => total + user.ratings.filter((m) => m.rating >= LIKE_RATING).length,
   0,

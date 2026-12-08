@@ -1,22 +1,13 @@
-// Reúne tudo o que as outras funções precisam para transformar filmes e usuários em números:
-// limites de ano e de nota média (para normalizar) e a posição de cada gênero
-// Não cria vetor nenhum: só "desenha o formulário" que o encodedMovie vai preencher
+// A "régua": tudo o que os encoders precisam para transformar filmes e usuários em números
+// (limites para normalizar ano e nota, e a posição de cada gênero no vetor)
 export function makeContext(movies, users) {
-  // Todos os anos e todas as notas médias, para achar o mínimo e o máximo
   const years = movies.map((movie) => movie.year);
   const votes = movies.map((movie) => movie.voteAverage);
 
-  // Lista os gêneros sem repetição
-  // flatMap: igual ao map, mas "achata" as listas de gêneros numa lista só
-  //   [["Comedy", "Drama"], ["Drama"]] -> ["Comedy", "Drama", "Drama"]
-  // O Set descarta os repetidos, como na pós
   const genres = [...new Set(movies.flatMap((movie) => movie.genres))];
 
-  // Dá uma posição a cada gênero: { Comedy: 0, Drama: 1, ... }
-  // Esse número é a casa do vetor que acende quando o filme tem o gênero
-  const genresIndex = Object.fromEntries(
-    genres.map((genre, index) => [genre, index]),
-  );
+  // Posição de cada gênero no vetor: { Comedy: 0, Drama: 1, ... }
+  const genresIndex = Object.fromEntries(genres.map((genre, index) => [genre, index]));
 
   return {
     movies,
@@ -27,9 +18,7 @@ export function makeContext(movies, users) {
     minVote: Math.min(...votes),
     maxVote: Math.max(...votes),
     numGenres: genres.length,
-    // Tamanho do vetor de um filme (quantas casas, não valores):
-    // 1 casa para o ano + 1 casa para a nota + 1 casa por gênero
-    // Com a amostra atual: 2 + 17 = 19 casas
+    // Casas do vetor de um filme: ano + nota + 1 por gênero (2 + 17 = 19 na amostra atual)
     dimensions: 2 + genres.length,
   };
 }

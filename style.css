@@ -1,4 +1,4 @@
-/* Etapa 6, passo 4: visual da página */
+/* Visual da página */
 
 /* Cores usadas em vários lugares: muda aqui e muda a página toda */
 :root {
@@ -97,7 +97,7 @@ h2 {
   color: var(--accent);
 }
 
-/* Etapa 6, passo 5: listas sem as bolinhas/números padrão do navegador */
+/* Listas sem as bolinhas/números padrão do navegador */
 ul,
 ol {
   list-style: none;
@@ -172,7 +172,7 @@ ol {
   font-size: 0.85rem;
 }
 
-/* Etapa 6, passo 5: loader */
+/* Loader */
 .loader {
   display: flex;
   align-items: center;

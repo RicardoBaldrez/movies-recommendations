@@ -1,18 +1,17 @@
 import { encodeMovie, encodeUser, LIKE_RATING } from "./encoders.js";
 
-// Etapa 4, passo 2: monta os exemplos que a rede vai estudar no treino
-// Cada nota dada por um usuário vira UM exemplo: a dupla (usuário, filme) e a resposta certa
+// Monta os exemplos do treino: cada nota dada por um usuário vira UM exemplo
 //
-// inputs: uma linha por exemplo, com 38 casas (o vetor do usuário seguido do vetor do filme):
-// | Casa(s)  | Origem          | Campo                                                   |
-// |----------|-----------------|---------------------------------------------------------|
-// | 0 a 18   | encodeUser      | o usuário (mesma tabela do encodeUser)                  |
-// | 19 a 37  | encodeMovie     | o filme (mesma tabela do encodeMovie, deslocada em 19)  |
+// inputs: uma linha por exemplo, 38 casas
+// | Casa(s)  | Origem      | Campo                                       |
+// |----------|-------------|---------------------------------------------|
+// | 0 a 18   | encodeUser  | o usuário                                   |
+// | 19 a 37  | encodeMovie | o filme (mesma tabela, deslocada em 19)     |
 //
-// labels: uma linha por exemplo, com 1 casa: a resposta que a rede deve aprender a dar
-// | Casa     | Valor                                                                      |
-// |----------|----------------------------------------------------------------------------|
-// | 0        | 1 se o usuário gostou (nota >= LIKE_RATING), 0 se não gostou               |
+// labels: uma linha por exemplo, 1 casa
+// | Casa     | Valor                                                    |
+// |----------|----------------------------------------------------------|
+// | 0        | 1 se o usuário gostou (nota >= LIKE_RATING), 0 se não    |
 export function createTrainingData(context) {
   const inputs = [];
   const labels = [];
@@ -27,6 +26,5 @@ export function createTrainingData(context) {
     });
   });
 
-  // Arrays de arrays (tabelas): é o formato que o tf.tensor2d vai receber no treino
   return { inputs, labels };
 }

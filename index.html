@@ -5,18 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recomendação de Filmes</title>
-    <!-- Etapa 6, passo 4: o visual da página fica num arquivo separado -->
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <main>
         <h1>Recomendação de Filmes</h1>
-        <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
         <p id="status">Carregando os dados...</p>
 
-        <!-- Etapa 6, passo 5: loader (bolinha girando + barra que enche a cada época) -->
-        <!-- Some quando o treino termina (o JavaScript coloca a classe "hidden") -->
+        <!-- Some quando o treino termina (classe "hidden") -->
         <div id="loader" class="loader">
             <div class="spinner"></div>
             <div class="progress">
@@ -24,22 +21,18 @@
             </div>
         </div>
 
-        <!-- Etapa 6, passo 2: escolher o usuário e pedir as recomendações -->
-        <!-- "disabled": ficam travados até o treino terminar (sem rede, não há o que recomendar) -->
+        <!-- Travados até o treino terminar: sem rede, não há o que recomendar -->
         <div class="controls">
             <select id="user-select" disabled></select>
             <button id="recommend-button" disabled>Recomendar</button>
         </div>
 
-        <!-- Etapa 6, passo 4: as duas listas lado a lado (colunas) -->
         <div class="columns">
-            <!-- Etapa 6, passo 3: o que o usuário curtiu, para comparar com as recomendações -->
             <section>
                 <h2>Gostou de</h2>
                 <ul id="liked"></ul>
             </section>
 
-            <!-- Lista numerada onde aparecem os filmes recomendados -->
             <section>
                 <h2>Recomendados</h2>
                 <ol id="recommendations"></ol>
@@ -48,34 +41,20 @@
     </main>
 
     <script type="module">
-        // Passo 1: criar (instanciar) o worker
-        // new Worker(...) diz ao navegador: "pegue este arquivo e rode ele numa thread separada"
-        // O caminho aponta para o arquivo do worker, a partir do index.html
-        // { type: "module" } faz o worker ser tratado como módulo, o que permite usar import
-        //   dentro dele (vamos precisar disso para importar o TensorFlow.js mais à frente)
-        // A variável "worker" é o nosso "telefone" com ele: é por ela que vamos mandar e ouvir mensagens
+        // O treino e a recomendação rodam no worker, em outra thread, para não travar a página
+        // { type: "module" } permite usar import dentro do worker
         const worker = new Worker("./src/workers/modelTrainingWorker.js", { type: "module" });
 
-        // Passo 2: preparar a página para OUVIR o que o worker responder
-        // onmessage é uma função que o navegador chama sozinho toda vez que chega uma mensagem do worker
-        // Aqui só deixamos o "ouvido" ligado: definir a função não executa nada agora
-        // "e" é o evento da mensagem; o que o worker mandou fica dentro de e.data
-        // Etapa 6, passo 1: o parágrafo de status, para trocar o texto dele
         const status = document.getElementById("status");
-
-        // Etapa 6, passo 2: os outros elementos da tela
-        const userSelect = document.getElementById("user-select");
-        const recommendButton = document.getElementById("recommend-button");
-        const recommendationsList = document.getElementById("recommendations");
-        const likedList = document.getElementById("liked");
-
-        // Etapa 6, passo 5: o loader e a barra de progresso
         const loader = document.getElementById("loader");
         const progressBar = document.getElementById("progress-bar");
+        const userSelect = document.getElementById("user-select");
+        const recommendButton = document.getElementById("recommend-button");
+        const likedList = document.getElementById("liked");
+        const recommendationsList = document.getElementById("recommendations");
 
-        // Etapa 6, passo 5: monta o <li> de um filme (usado nas duas listas)
-        // badge = o destaque da direita: a nota do usuário (Gostou de) ou a chance (Recomendados)
-        // Cada gênero vira uma "etiqueta" (tag) separada
+        // <li> de um filme, usado nas duas listas
+        // badge: o destaque da direita (a nota do usuário ou a chance dada pela rede)
         function movieItem({ title, year, genres }, badge) {
             const tags = genres.map((genre) => `<span class="tag">${genre}</span>`).join("");
             return `
@@ -88,30 +67,21 @@
                 </li>`;
         }
 
+        // Respostas do worker: o "type" diz o que chegou
         worker.onmessage = (e) => {
-            console.log("[PÁGINA] chegou mensagem do worker:", e.data);
-
-            // Etapa 6, passo 1: a cada época, mostra o andamento e os acertos na tela
-            // toFixed(1) deixa uma casa decimal: 0.7524 * 100 -> "75.2"
             if (e.data.type === "progress") {
                 const { epoch, epochs, accuracy } = e.data;
                 status.textContent = `Treinando... época ${epoch} de ${epochs} (acertos: ${(accuracy * 100).toFixed(1)}%)`;
-                // Etapa 6, passo 5: a barra enche na proporção das épocas (3 de 10 -> 30%)
                 progressBar.style.width = `${(epoch / epochs) * 100}%`;
             }
 
-            // Etapa 6, passo 1: treino terminou
-            // Etapa 6, passo 2: destrava o seletor e o botão (sai o teste provisório do users[0])
             if (e.data.type === "trained") {
                 status.textContent = "Rede treinada! Escolha um usuário.";
+                loader.classList.add("hidden");
                 userSelect.disabled = false;
                 recommendButton.disabled = false;
-                // Etapa 6, passo 5: esconde o loader
-                loader.classList.add("hidden");
             }
 
-            // Etapa 6, passo 2: recomendações chegaram -> desenha a lista na tela
-            // Etapa 6, passo 5: cada filme vira um movieItem, com a chance em % no destaque
             if (e.data.type === "recommendations") {
                 recommendationsList.innerHTML = e.data.recommendations
                     .map((movie) => movieItem(movie, `${(movie.score * 100).toFixed(0)}%`))
@@ -119,49 +89,28 @@
             }
         };
 
-        // Etapa 6, passo 2: clique no botão -> acha o usuário escolhido e pede as recomendações
-        // userSelect.value é o id do <option> escolhido, em texto; Number() transforma em número
         recommendButton.addEventListener("click", () => {
+            // value do <option> é o id do usuário, em texto
             const user = users.find((u) => u.id === Number(userSelect.value));
             worker.postMessage({ action: "recommend", user });
 
-            // Etapa 6, passo 3: mostra os filmes que ele curtiu (nota >= 4, a mesma regra do worker)
+            // Nota >= 4: a mesma regra de "gostou" usada no worker
             likedList.innerHTML = user.ratings
                 .filter((movie) => movie.rating >= 4)
-                // Etapa 6, passo 5: mesmo movieItem, com a nota que ele deu (★ 4.5) no destaque
                 .map((movie) => movieItem(movie, `★ ${movie.rating}`))
                 .join("");
         });
 
-        // Passo 7: carregar os filmes gerados pelo prepare-data.js
-        // fetch busca o arquivo; o primeiro await espera a resposta chegar,
-        // o .json() transforma o texto em array de objetos e o segundo await espera essa conversão
-        // Quem lê o arquivo é a página: o worker só recebe os filmes prontos pela mensagem
+        // JSONs gerados pelo "npm run prepare-data"
         const movies = await (await fetch("./data/movies.json")).json();
-        console.log("[PÁGINA] li o movies.json:", movies.length, "filmes");
-
-        // Etapa 4, passo 1: carregar também os usuários (mesmo jeito dos filmes)
-        // O worker precisa deles para transformar cada usuário em vetor (encodeUser) e, depois, treinar
         const users = await (await fetch("./data/users.json")).json();
-        console.log("[PÁGINA] li o users.json:", users.length, "usuários");
 
-        // Etapa 6, passo 2: preenche o seletor com um <option> por usuário
-        // value = id (para achar o usuário no clique); texto = nome que aparece na tela
         userSelect.innerHTML = users
             .map((user) => `<option value="${user.id}">${user.name}</option>`)
             .join("");
 
-        // Passo 3: ENVIAR um pedido ao worker
-        // postMessage entrega um objeto ao worker; ele chega lá dentro do e.data
-        // O navegador manda uma CÓPIA do objeto (o worker não mexe no original da página)
-        // "action" é o nome do pedido: é por ele que o worker vai saber o que fazer
-        // Passo 7: os filmes agora vão junto, ao lado da action
-        // { movies } é atalho para { movies: movies } (a chave tem o mesmo nome da variável)
-        // Etapa 4, passo 1: os usuários vão junto, ao lado dos filmes
-        // Etapa 4, passo 5: o pedido agora é "train" (treinar a rede), no lugar do "context" de teste
         worker.postMessage({ action: "train", movies, users });
         status.textContent = "Treinando...";
-        console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>
 
