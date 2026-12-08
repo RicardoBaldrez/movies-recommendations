@@ -9,8 +9,8 @@
 
 <body>
     <h1>Recomendação de Filmes</h1>
-    <!-- PROVISÓRIO (etapa 3): esta página só testa o worker. Na etapa 6 ela vira a interface de verdade -->
-    <p>Abra o console (Cmd + Option + J) para ver a conversa entre a página e o worker.</p>
+    <!-- Etapa 6, passo 1: mostra em que pé está o treino (o JavaScript troca o texto) -->
+    <p id="status">Carregando os dados...</p>
 
     <script type="module">
         // Passo 1: criar (instanciar) o worker
@@ -25,8 +25,23 @@
         // onmessage é uma função que o navegador chama sozinho toda vez que chega uma mensagem do worker
         // Aqui só deixamos o "ouvido" ligado: definir a função não executa nada agora
         // "e" é o evento da mensagem; o que o worker mandou fica dentro de e.data
+        // Etapa 6, passo 1: o parágrafo de status, para trocar o texto dele
+        const status = document.getElementById("status");
+
         worker.onmessage = (e) => {
             console.log("[PÁGINA] chegou mensagem do worker:", e.data);
+
+            // Etapa 6, passo 1: a cada época, mostra o andamento e os acertos na tela
+            // toFixed(1) deixa uma casa decimal: 0.7524 * 100 -> "75.2"
+            if (e.data.type === "progress") {
+                const { epoch, epochs, accuracy } = e.data;
+                status.textContent = `Treinando... época ${epoch} de ${epochs} (acertos: ${(accuracy * 100).toFixed(1)}%)`;
+            }
+
+            // Etapa 6, passo 1: treino terminou
+            if (e.data.type === "trained") {
+                status.textContent = "Rede treinada!";
+            }
 
             // Etapa 5, passo 1: agora a página olha o type para decidir o que fazer
             // Treino terminou -> pede recomendações para o primeiro usuário (teste provisório)
@@ -62,6 +77,7 @@
         // Etapa 4, passo 1: os usuários vão junto, ao lado dos filmes
         // Etapa 4, passo 5: o pedido agora é "train" (treinar a rede), no lugar do "context" de teste
         worker.postMessage({ action: "train", movies, users });
+        status.textContent = "Treinando...";
         console.log("[PÁGINA] pedido enviado, a página continua livre");
     </script>
 </body>
